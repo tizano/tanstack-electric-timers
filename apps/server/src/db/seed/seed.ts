@@ -18,21 +18,8 @@ async function seedWeddingData() {
   const coordWeddingPlannerId = 'coord-weeding-planner-id';
   const weddingId = 'wedding-event-neka-tony-2025';
 
-  const soundsBaseUrl = '/assets/sounds';
-  const imagesBaseUrl = '/assets/images';
-  const soundFiles = [
-    '1-casa-de-cha-audio-atterrissage-tony.mp3',
-    '2-casa-de-cha-audio-photos-neka.mp3',
-    '3-casa-de-cha-audio-discours-tony.mp3',
-    '4-casa-de-cha-audio-ouverture-neka.mp3',
-    '5-casa-de-cha-audio-bouquet-tony.mp3',
-    '6-casa-de-cha-audio-cachaca-neka.mp3',
-    '7-casa-de-cha-audio-trou-normand-neka.mp3',
-    '8-casa-de-cha-audio-gateau-tony.mp3',
-  ];
-
   // 1. Créer les utilisateurs
-  const userToCreate: User[] = [
+  const usersToCreate: User[] = [
     {
       id: adminId,
       name: 'Mathieu',
@@ -59,23 +46,41 @@ async function seedWeddingData() {
     },
   ];
 
-  userToCreate.forEach(async (user) => {
-    await auth.api
-      .signUpEmail({
-        body: {
-          email: user.email,
-          password: process.env.SEED_USER_PASSWORD || 'Password123*',
-          name: user.name,
-        },
-      })
-      .then(async (res) => {
+  console.log('⏳ Création des utilisateurs...');
+  await Promise.all(
+    usersToCreate.map(async (userToCreate) => {
+      try {
+        const res = await auth.api.signUpEmail({
+          body: {
+            email: userToCreate.email,
+            password: process.env.SEED_USER_PASSWORD || 'Password123*',
+            name: userToCreate.name,
+          },
+        });
+
         if (res.user) {
           console.log(`✅ Utilisateur créé: ${res.user.email}`);
         }
-      });
-  });
+        return res;
+      } catch (error) {
+        console.error(
+          `❌ Erreur lors de la création de l'utilisateur ${userToCreate.email}:`,
+          error,
+        );
+        throw error;
+      }
+    }),
+  );
+
+  const createdUsers = await db
+    .select({
+      id: user.id,
+    })
+    .from(user)
+    .orderBy(user.email);
 
   // 2. Créer l'événement de mariage
+  console.log("⏳ Création de l'événement de mariage...");
   const weddingEvents = await db
     .insert(weddingEvent)
     .values({
@@ -84,7 +89,7 @@ async function seedWeddingData() {
       description: 'Célébration du mariage de Tony et Neka',
       eventDate: new Date('2025-10-25'),
       location: 'Recife',
-      ownerId: adminId,
+      ownerId: createdUsers[0]?.id,
       createdAt: new Date(),
       updatedAt: new Date(),
     })
@@ -93,27 +98,28 @@ async function seedWeddingData() {
   console.log('✅ Événement de mariage créé:', weddingEvents[0]?.name);
 
   // 3. Créer les participants au mariage
+  console.log('⏳ Ajout des participants...');
   const participants = await db
     .insert(weddingParticipant)
     .values([
       {
         id: `participant-${adminId}`,
         weddingEventId: weddingId,
-        userId: adminId,
+        userId: createdUsers[0]?.id,
         role: 'OWNER',
         joinedAt: new Date(),
       },
       {
         id: `participant-${coordId}`,
         weddingEventId: weddingId,
-        userId: coordId,
+        userId: createdUsers[1]?.id,
         role: 'COORDINATOR',
         joinedAt: new Date(),
       },
       {
         id: `participant-${coordWeddingPlannerId}`,
         weddingEventId: weddingId,
-        userId: coordWeddingPlannerId,
+        userId: createdUsers[2]?.id,
         role: 'COORDINATOR',
         joinedAt: new Date(),
       },
@@ -122,53 +128,85 @@ async function seedWeddingData() {
 
   console.log('✅ Participants ajoutés:', participants.length);
 
+  type TimerData = {
+    name: string;
+    description: string;
+    time: string; // Format HH:mm
+    duration: number; // en minutes
+    sound: string;
+    image: string;
+  };
   // 4. Créer les 5 timers à partir de 17h, toutes les heures
-  const timerData = [
+  const timerData: TimerData[] = [
     {
-      name: 'Arrivée des invités',
-      description: "Accueil et vin d'honneur",
-      time: '17:00',
-      duration: 60,
-      sound: '/assets/sounds/welcome-bells.mp4',
+      name: 'Atterrissage des mariés',
+      description: 'Arrivée spectaculaire des mariés',
+      time: '16:30',
+      duration: 10,
+      sound: '/assets/sounds/1-casa-de-cha-audio-atterrissage-tony.mp3', // 1-casa-de-cha-audio-atterrissage-tony.mp3
       image: '/assets/images/ceremony.jpg',
     },
     {
-      name: 'Cérémonie',
-      description: 'Cérémonie officielle de mariage',
-      time: '18:00',
-      duration: 45,
-      sound: '/assets/sounds/wedding-march.mp4',
+      name: 'Photos avec tout le monde',
+      description: 'Session photos avec tous les invités',
+      time: '16:50',
+      duration: 10,
+      sound: '/assets/sounds/2-casa-de-cha-audio-photos-neka.mp3', // 2-casa-de-cha-audio-photos-neka.mp3
       image: '/assets/images/ceremony.jpg',
     },
-
     {
-      name: 'Photos de groupe',
-      description: 'Session photos avec famille et amis',
-      time: '19:00',
-      duration: 30,
-      sound: '/assets/sounds/photo-time.mp4',
+      name: 'Discours des témoins',
+      description: 'Discours témoins fête Quentin + Vic + Sebin + Lisa',
+      time: '17:45',
+      duration: 15,
+      sound: '/assets/sounds/3-casa-de-cha-audio-discours-tony.mp3', // 3-casa-de-cha-audio-discours-tony.mp3
       image: '/assets/images/ceremony.jpg',
     },
-
-    {
-      name: 'Cocktail dînatoire',
-      description: 'Apéritif et amuse-bouches',
-      time: '20:00',
-      duration: 90,
-      sound: '/assets/sounds/dinner-bell.mp4',
-      image: '/assets/images/ceremony.jpg',
-    },
-
     {
       name: 'Ouverture du bal',
-      description: 'Première danse des mariés',
-      time: '21:00',
-      duration: 120,
-      sound: '/assets/sounds/dance-music.mp4',
+      description:
+        'Ouverture du bal des mariés: Ce rêve bleu / Fly me to the moon',
+      time: '18:00',
+      duration: 15,
+      sound: '/assets/sounds/4-casa-de-cha-audio-ouverture-neka.mp3', // 4-casa-de-cha-audio-ouverture-neka.mp3
+      image: '/assets/images/ceremony.jpg',
+    },
+    {
+      name: 'Lancer du bouquet',
+      description: 'Lancer du bouquet de la mariée',
+      time: '19:50',
+      duration: 5,
+      sound: '/assets/sounds/5-casa-de-cha-audio-bouquet-tony.mp3', // 5-casa-de-cha-audio-bouquet-tony.mp3
+      image: '/assets/images/ceremony.jpg',
+    },
+    {
+      name: 'Lancer de cachaça',
+      description: 'Lancer du carton de la bouteille de Cachaça',
+      time: '20:00',
+      duration: 5,
+      sound: '/assets/sound/6-casa-de-cha-audio-cachaca-neka.mp3', // 6-casa-de-cha-audio-cachaca-neka.mp3
+      image: '/assets/images/ceremony.jpg',
+    },
+    {
+      name: 'Trou normand',
+      description:
+        'Shot - Trou normand mariés + témoins avec chanson paillarde',
+      time: '20:55',
+      duration: 5,
+      sound: '/assets/sound/7-casa-de-cha-audio-trou-normand-neka.mp3', // 7-casa-de-cha-audio-trou-normand-neka.mp3
+      image: '/assets/images/ceremony.jpg',
+    },
+    {
+      name: 'Gâteau de mariage',
+      description: 'Bolo //Gâteau des mariés',
+      time: '22:00',
+      duration: 15,
+      sound: '/assets/sound/8-casa-de-cha-audio-gateau-tony.mp3', // 8-casa-de-cha-audio-gateau-tony.mp3
       image: '/assets/images/ceremony.jpg',
     },
   ];
 
+  console.log('⏳ Création des timers...');
   const timers = await db
     .insert(timer)
     .values(
@@ -179,12 +217,13 @@ async function seedWeddingData() {
         description: timerInfo.description,
         scheduledStartTime: new Date(`2025-10-25T${timerInfo.time}:00.000Z`),
         durationMinutes: timerInfo.duration,
+        triggerType: 'AUDIO' as const,
         status: 'PENDING' as const,
         soundFileUrl: timerInfo.sound,
         imageFileUrl: timerInfo.image,
         orderIndex: index + 1,
-        createdById: adminId,
-        lastModifiedById: adminId,
+        createdById: createdUsers[0]?.id,
+        lastModifiedById: createdUsers[0]?.id,
         createdAt: new Date(),
         updatedAt: new Date(),
       })),

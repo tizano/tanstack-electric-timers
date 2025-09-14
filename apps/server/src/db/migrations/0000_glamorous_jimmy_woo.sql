@@ -1,6 +1,7 @@
 CREATE TYPE "public"."adjustment_type" AS ENUM('ADD_TIME', 'REMOVE_TIME', 'RESCHEDULE');--> statement-breakpoint
 CREATE TYPE "public"."execution_status" AS ENUM('STARTED', 'COMPLETED', 'STOPPED', 'INTERRUPTED');--> statement-breakpoint
 CREATE TYPE "public"."timer_status" AS ENUM('PENDING', 'RUNNING', 'COMPLETED', 'PAUSED', 'CANCELLED');--> statement-breakpoint
+CREATE TYPE "public"."timer_trigger" AS ENUM('AUDIO', 'VIDEO', 'IMAGE');--> statement-breakpoint
 CREATE TYPE "public"."participant_role" AS ENUM('OWNER', 'COORDINATOR', 'PARTICIPANT', 'VIEW_ONLY');--> statement-breakpoint
 CREATE TABLE "account" (
 	"id" text PRIMARY KEY NOT NULL,
@@ -57,8 +58,9 @@ CREATE TABLE "timer" (
 	"description" text,
 	"scheduled_start_time" timestamp NOT NULL,
 	"duration_minutes" integer NOT NULL,
-	"status" timer_status DEFAULT 'PENDING' NOT NULL,
+	"status" timer_trigger DEFAULT 'AUDIO' NOT NULL,
 	"sound_file_url" text,
+	"video_file_url" text,
 	"image_file_url" text,
 	"order_index" integer NOT NULL,
 	"created_by_id" text NOT NULL,

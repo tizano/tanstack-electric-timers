@@ -1,5 +1,5 @@
 {
-  "id": "1d5c9c22-b187-47f0-8352-3793bc0f5a7d",
+  "id": "e65ceb05-64ed-4627-9326-ea6663444870",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -346,14 +346,20 @@
         },
         "status": {
           "name": "status",
-          "type": "timer_status",
+          "type": "timer_trigger",
           "typeSchema": "public",
           "primaryKey": false,
           "notNull": true,
-          "default": "'PENDING'"
+          "default": "'AUDIO'"
         },
         "sound_file_url": {
           "name": "sound_file_url",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "video_file_url": {
+          "name": "video_file_url",
           "type": "text",
           "primaryKey": false,
           "notNull": false
@@ -867,6 +873,15 @@
         "COMPLETED",
         "PAUSED",
         "CANCELLED"
+      ]
+    },
+    "public.timer_trigger": {
+      "name": "timer_trigger",
+      "schema": "public",
+      "values": [
+        "AUDIO",
+        "VIDEO",
+        "IMAGE"
       ]
     },
     "public.participant_role": {
